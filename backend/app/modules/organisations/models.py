@@ -1,5 +1,6 @@
 
 import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
@@ -8,17 +9,23 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import Uuid
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.modules.users.models import User
 
 
 class Organisation(Base):
     __tablename__ = "organisations"
 
     __table_args__ = (
-        UniqueConstraint("slug", name="uq_organisations_slug"),
+        UniqueConstraint(
+            "slug",
+            name="uq_organisations_slug",
+        ),
         CheckConstraint(
             "status IN ('ACTIVE', 'SUSPENDED')",
             name="valid_status",
@@ -59,4 +66,9 @@ class Organisation(Base):
         nullable=False,
         server_default=func.now(),
         onupdate=func.now(),
+    )
+
+    users: Mapped[list["User"]] = relationship(
+        "User",
+        back_populates="organisation",
     )
