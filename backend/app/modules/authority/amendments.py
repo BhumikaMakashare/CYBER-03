@@ -8,11 +8,14 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     String,
     Text,
+    UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.types import Uuid
 
 from app.db.base import Base
 
@@ -21,6 +24,12 @@ class AuthorityAmendment(Base):
     __tablename__ = "authority_amendments"
 
     __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            "root_authority_id",
+            name="uq_amendments_id_org_root",
+        ),
         CheckConstraint(
             "status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')",
             name="valid_amendment_status",
@@ -41,31 +50,51 @@ class AuthorityAmendment(Base):
             """,
             name="valid_amendment_review_state",
         ),
+        CheckConstraint(
+            "length(trim(reason)) > 0",
+            name="nonempty_amendment_reason",
+        ),
+        ForeignKeyConstraint(
+            ["root_authority_id", "organisation_id"],
+            ["authorities.id", "authorities.organisation_id"],
+            name="fk_amendments_root_organisation",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["requesting_agent_id", "organisation_id"],
+            ["agents.id", "agents.organisation_id"],
+            name="fk_amendments_agent_organisation",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["reviewed_by_user_id", "organisation_id"],
+            ["users.id", "users.organisation_id"],
+            name="fk_amendments_reviewer_organisation",
+            ondelete="RESTRICT",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+        Uuid(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
     )
 
     organisation_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+        Uuid(as_uuid=True),
         ForeignKey("organisations.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
 
     root_authority_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("authorities.id", ondelete="RESTRICT"),
+        Uuid(as_uuid=True),
         nullable=False,
         index=True,
     )
 
     requesting_agent_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("agents.id", ondelete="RESTRICT"),
+        Uuid(as_uuid=True),
         nullable=False,
         index=True,
     )
@@ -89,8 +118,7 @@ class AuthorityAmendment(Base):
     )
 
     reviewed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="RESTRICT"),
+        Uuid(as_uuid=True),
         nullable=True,
     )
 

@@ -1,11 +1,15 @@
 
 import uuid
 
+from datetime import datetime
+
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     String,
+    Integer,
     UniqueConstraint,
     func,
 )
@@ -19,6 +23,23 @@ class Authority(Base):
     __tablename__ = "authorities"
 
     __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            name="uq_authorities_id_organisation",
+        ),
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            "granted_to_agent_id",
+            name="uq_authorities_id_org_agent",
+        ),
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            "root_authority_id",
+            name="uq_authorities_id_org_root",
+        ),
         CheckConstraint(
             "grant_type IN ('ROOT', 'DELEGATED', 'AMENDMENT')",
             name="valid_grant_type",
@@ -30,6 +51,10 @@ class Authority(Base):
         CheckConstraint(
             "valid_from < expires_at",
             name="valid_period",
+        ),
+        CheckConstraint(
+            "root_epoch >= 0",
+            name="nonnegative_root_epoch",
         ),
         CheckConstraint(
             """
@@ -46,6 +71,32 @@ class Authority(Base):
                 AND source_amendment_id IS NOT NULL)
             """,
             name="valid_grant_origin",
+        ),
+        ForeignKeyConstraint(
+            ["granted_to_agent_id", "organisation_id"],
+            ["agents.id", "agents.organisation_id"],
+            name="fk_authorities_agent_organisation",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["root_authority_id", "organisation_id"],
+            ["authorities.id", "authorities.organisation_id"],
+            name="fk_authorities_root_organisation",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            [
+                "source_amendment_id",
+                "organisation_id",
+                "root_authority_id",
+            ],
+            [
+                "authority_amendments.id",
+                "authority_amendments.organisation_id",
+                "authority_amendments.root_authority_id",
+            ],
+            name="fk_authorities_amendment_root_organisation",
+            ondelete="RESTRICT",
         ),
         UniqueConstraint(
             "source_amendment_id",
@@ -68,21 +119,18 @@ class Authority(Base):
 
     granted_to_agent_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("agents.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
 
     root_authority_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("authorities.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
     )
 
     source_amendment_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("authority_amendments.id", ondelete="RESTRICT"),
         nullable=True,
     )
 
@@ -98,23 +146,31 @@ class Authority(Base):
         server_default="ACTIVE",
     )
 
-    valid_from: Mapped[DateTime] = mapped_column(
+    # Increment this on root-authority revocation or other
+    # root-level invalidation events.
+    root_epoch: Mapped[int] = mapped_column(
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
+
+    valid_from: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
     )
 
-    expires_at: Mapped[DateTime] = mapped_column(
+    expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
     )
 
-    created_at: Mapped[DateTime] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
     )
 
-    updated_at: Mapped[DateTime] = mapped_column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),

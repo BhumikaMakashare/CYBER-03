@@ -1,12 +1,16 @@
 
 import uuid
 
+from typing import Any
+
 from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
-    JSON,
+    ForeignKeyConstraint,
     String,
+    UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import Uuid
 
@@ -23,8 +27,28 @@ class AuthorityPermission(Base):
             name="valid_action",
         ),
         CheckConstraint(
+            """
+            (
+                action = 'case:read'
+                AND resource_type = 'CASE'
+            )
+            OR
+            (
+                action IN ('order:read', 'refund:request', 'refund:execute')
+                AND resource_type = 'ORDER'
+            )
+            """,
+            name="valid_action_resource_pair",
+        ),
+        CheckConstraint(
             "resource_type IN ('CASE', 'ORDER')",
             name="valid_resource_type",
+        ),
+        ForeignKeyConstraint(
+            ["authority_id", "organisation_id"],
+            ["authorities.id", "authorities.organisation_id"],
+            name="fk_authority_permissions_authority_organisation",
+            ondelete="RESTRICT",
         ),
     )
 
@@ -36,7 +60,12 @@ class AuthorityPermission(Base):
 
     authority_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("authorities.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    organisation_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
         nullable=False,
         index=True,
     )
@@ -56,8 +85,8 @@ class AuthorityPermission(Base):
         nullable=True,
     )
 
-    constraints: Mapped[dict] = mapped_column(
-        JSON,
+    constraints: Mapped[dict[str, Any]] = mapped_column(
+        JSONB,
         nullable=False,
         default=dict,
     )

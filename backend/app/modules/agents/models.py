@@ -24,6 +24,11 @@ class Agent(Base):
             "agent_key",
             name="uq_agents_organisation_agent_key",
         ),
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            name="uq_agents_id_organisation",
+        ),
         CheckConstraint(
             "agent_type IN ('COORDINATOR', 'SPECIALIST')",
             name="valid_agent_type",
@@ -47,20 +52,9 @@ class Agent(Base):
         index=True,
     )
 
-    name: Mapped[str] = mapped_column(
-        String(150),
-        nullable=False,
-    )
-
-    agent_key: Mapped[str] = mapped_column(
-        String(100),
-        nullable=False,
-    )
-
-    agent_type: Mapped[str] = mapped_column(
-        String(30),
-        nullable=False,
-    )
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    agent_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    agent_type: Mapped[str] = mapped_column(String(30), nullable=False)
 
     status: Mapped[str] = mapped_column(
         String(20),

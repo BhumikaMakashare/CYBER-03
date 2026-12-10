@@ -24,6 +24,11 @@ class User(Base):
             "email",
             name="uq_users_organisation_email",
         ),
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            name="uq_users_id_organisation",
+        ),
         CheckConstraint(
             "role IN ('ORG_ADMIN', 'SUPPORT_MANAGER', 'SUPPORT_REVIEWER')",
             name="valid_role",
@@ -47,20 +52,9 @@ class User(Base):
         index=True,
     )
 
-    full_name: Mapped[str] = mapped_column(
-        String(150),
-        nullable=False,
-    )
-
-    email: Mapped[str] = mapped_column(
-        String(254),
-        nullable=False,
-    )
-
-    role: Mapped[str] = mapped_column(
-        String(30),
-        nullable=False,
-    )
+    full_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    role: Mapped[str] = mapped_column(String(30), nullable=False)
 
     status: Mapped[str] = mapped_column(
         String(20),
