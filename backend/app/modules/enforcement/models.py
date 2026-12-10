@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     String,
     UniqueConstraint,
 )
@@ -21,8 +22,15 @@ class PendingEffect(Base):
 
     __table_args__ = (
         UniqueConstraint(
+            "organisation_id",
             "action_request_id",
-            name="uq_pending_effects_action_request_id",
+            name="uq_pending_effects_org_action_request",
+        ),
+        ForeignKeyConstraint(
+            ["action_request_id", "organisation_id"],
+            ["action_requests.id", "action_requests.organisation_id"],
+            name="fk_pending_effects_request_organisation",
+            ondelete="RESTRICT",
         ),
         CheckConstraint(
             "status IN ('QUEUED', 'EXECUTING', 'COMPLETED', "
@@ -54,7 +62,6 @@ class PendingEffect(Base):
 
     action_request_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("action_requests.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )

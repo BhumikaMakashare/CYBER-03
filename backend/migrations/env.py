@@ -5,7 +5,21 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.db.session import Base, DATABASE_URL
-
+# Import all models so Alembic registers every table
+import app.modules.organisations.models
+import app.modules.users.models
+import app.modules.agents.models
+import app.modules.support_cases.models
+import app.modules.orders.models
+import app.modules.authority.models
+import app.modules.authority.permissions
+import app.modules.authority.amendments
+import app.modules.delegation.models
+import app.modules.authorization.models
+import app.modules.enforcement.models
+import app.modules.revocation.models
+import app.modules.orders.refunds
+import app.modules.audit.models
 
 # Alembic configuration
 config = context.config

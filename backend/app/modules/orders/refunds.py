@@ -7,6 +7,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Integer,
     String,
     UniqueConstraint,
@@ -22,8 +23,33 @@ class RefundTransaction(Base):
 
     __table_args__ = (
         UniqueConstraint(
+            "organisation_id",
             "action_request_id",
-            name="uq_refund_transactions_action_request_id",
+            name="uq_refund_transactions_org_action_request",
+        ),
+        ForeignKeyConstraint(
+            ["order_id", "organisation_id", "support_case_id"],
+            [
+                "order_records.id",
+                "order_records.organisation_id",
+                "order_records.support_case_id",
+            ],
+            name="fk_refund_transactions_order_case_organisation",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            [
+                "action_request_id",
+                "organisation_id",
+                "support_case_id",
+            ],
+            [
+                "action_requests.id",
+                "action_requests.organisation_id",
+                "action_requests.support_case_id",
+            ],
+            name="fk_refund_transactions_request_case_organisation",
+            ondelete="RESTRICT",
         ),
         CheckConstraint(
             "amount_minor > 0",
@@ -51,14 +77,18 @@ class RefundTransaction(Base):
 
     order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("order_records.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
 
     action_request_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("action_requests.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+
+    support_case_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
         nullable=False,
         index=True,
     )

@@ -7,8 +7,8 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Integer,
-    String,
     Text,
     UniqueConstraint,
 )
@@ -23,12 +23,29 @@ class Revocation(Base):
 
     __table_args__ = (
         UniqueConstraint(
+            "organisation_id",
             "root_authority_id",
-            name="uq_revocations_root_authority_id",
+            name="uq_revocations_org_root_authority",
+        ),
+        ForeignKeyConstraint(
+            ["root_authority_id", "organisation_id"],
+            ["authorities.id", "authorities.organisation_id"],
+            name="fk_revocations_root_organisation",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["revoked_by_user_id", "organisation_id"],
+            ["users.id", "users.organisation_id"],
+            name="fk_revocations_user_organisation",
+            ondelete="RESTRICT",
         ),
         CheckConstraint(
             "revocation_epoch > 0",
             name="positive_revocation_epoch",
+        ),
+        CheckConstraint(
+            "length(trim(reason)) > 0",
+            name="nonempty_revocation_reason",
         ),
     )
 
@@ -47,14 +64,12 @@ class Revocation(Base):
 
     root_authority_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("authorities.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
 
     revoked_by_user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="RESTRICT"),
         nullable=False,
     )
 

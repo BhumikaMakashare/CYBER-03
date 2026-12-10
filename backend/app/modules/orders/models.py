@@ -5,6 +5,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Integer,
     String,
     UniqueConstraint,
@@ -24,6 +25,23 @@ class OrderRecord(Base):
             "organisation_id",
             "order_reference",
             name="uq_order_records_org_reference",
+        ),
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            name="uq_order_records_id_organisation",
+        ),
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            "support_case_id",
+            name="uq_order_records_id_org_case",
+        ),
+        ForeignKeyConstraint(
+            ["support_case_id", "organisation_id"],
+            ["support_cases.id", "support_cases.organisation_id"],
+            name="fk_order_records_case_organisation",
+            ondelete="RESTRICT",
         ),
         CheckConstraint(
             "amount_minor >= 0",
@@ -54,7 +72,6 @@ class OrderRecord(Base):
 
     support_case_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("support_cases.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )

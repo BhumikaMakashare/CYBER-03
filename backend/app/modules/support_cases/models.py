@@ -24,6 +24,11 @@ class SupportCase(Base):
             "case_reference",
             name="uq_support_cases_org_reference",
         ),
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            name="uq_support_cases_id_organisation",
+        ),
         CheckConstraint(
             "status IN ('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED')",
             name="valid_status",

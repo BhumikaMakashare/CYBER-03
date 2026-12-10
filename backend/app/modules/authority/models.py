@@ -97,6 +97,7 @@ class Authority(Base):
             ],
             name="fk_authorities_amendment_root_organisation",
             ondelete="RESTRICT",
+            use_alter=True,
         ),
         UniqueConstraint(
             "source_amendment_id",

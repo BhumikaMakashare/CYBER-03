@@ -8,6 +8,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     String,
 )
@@ -21,6 +22,18 @@ class AuditEvent(Base):
     __tablename__ = "audit_events"
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["actor_user_id", "organisation_id"],
+            ["users.id", "users.organisation_id"],
+            name="fk_audit_events_user_organisation",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["actor_agent_id", "organisation_id"],
+            ["agents.id", "agents.organisation_id"],
+            name="fk_audit_events_agent_organisation",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(
             "actor_type IN ('HUMAN', 'AGENT', 'SYSTEM')",
             name="valid_audit_actor_type",
@@ -80,13 +93,11 @@ class AuditEvent(Base):
 
     actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="RESTRICT"),
         nullable=True,
     )
 
     actor_agent_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("agents.id", ondelete="RESTRICT"),
         nullable=True,
     )
 

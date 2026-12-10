@@ -8,6 +8,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     String,
@@ -29,6 +30,29 @@ class ActionRequest(Base):
             "idempotency_key",
             name="uq_action_requests_org_idempotency",
         ),
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            name="uq_action_requests_id_organisation",
+        ),
+        UniqueConstraint(
+            "id",
+            "organisation_id",
+            "support_case_id",
+            name="uq_action_requests_id_org_case",
+        ),
+        ForeignKeyConstraint(
+            ["agent_id", "organisation_id"],
+            ["agents.id", "agents.organisation_id"],
+            name="fk_action_requests_agent_organisation",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["support_case_id", "organisation_id"],
+            ["support_cases.id", "support_cases.organisation_id"],
+            name="fk_action_requests_case_organisation",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(
             "action_type IN ('case:read', 'order:read', "
             "'refund:request', 'refund:execute')",
@@ -37,6 +61,10 @@ class ActionRequest(Base):
         CheckConstraint(
             "amount_minor IS NULL OR amount_minor >= 0",
             name="nonnegative_action_amount",
+        ),
+        CheckConstraint(
+            "length(trim(idempotency_key)) > 0",
+            name="nonempty_idempotency_key",
         ),
         Index(
             "ix_action_requests_org_created",
@@ -60,14 +88,12 @@ class ActionRequest(Base):
 
     agent_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("agents.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
 
     support_case_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("support_cases.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
@@ -104,6 +130,18 @@ class AuthorizationDecision(Base):
     __tablename__ = "authorization_decisions"
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["action_request_id", "organisation_id"],
+            ["action_requests.id", "action_requests.organisation_id"],
+            name="fk_authorization_decisions_request_organisation",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["authority_id", "organisation_id"],
+            ["authorities.id", "authorities.organisation_id"],
+            name="fk_authorization_decisions_authority_organisation",
+            ondelete="RESTRICT",
+        ),
         CheckConstraint(
             "decision IN ('ALLOW', 'DENY', 'NEEDS_APPROVAL')",
             name="valid_authorization_decision",
@@ -134,14 +172,12 @@ class AuthorizationDecision(Base):
 
     action_request_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("action_requests.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
 
     authority_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("authorities.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
     )
